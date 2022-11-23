@@ -1,47 +1,52 @@
-1. Como anadir una nueva RSE - simple, independientemente de si es S3 o no.
-O1. Directamente desde Rucio CLI  (rucio-admin rse methods) - As'i lo hace ATLAS (Dudas preguntad a Mario)
-O2. Mediante CRIC; Cosas buenas: Grapgical interface, el script que lo inyecta en Rucio ya esta hecho. Cosas malas: Hay que entender al menos la base del script (Cosa buena de esto; alba os deja un script preparado para debugar), si cric desaparece, hay que replanificar, hay que entender al menos la base de cric.
+## 1. How to add a new RSE to our instance:
+There are two methods:
+1. Directly from Rucio CLI (rucio-admin methods). This is how ATLAS is doing it, if there´s any question contact Mario.
+2. From CRIC. This is how we are doing it. The script that directly injects the data from CRIC to Rucio is [here](https://github.com/ESCAPE-WP2/Utilities-and-Operations-Scripts/tree/master/cric-rucio-sync) and we run it as a cron.
+> Pros: "User-friendly" graphical interface.
 
-Esta doc. esta basadaa en CRIC pq asi lo hacemos en ESCAPE:
-Service: res
+> Cons: We should -at least- understand the basics of the script. Cric provides an user-friendly interface, but it is also hiding logic to the user - We should understand what we are doing and how we are doing things.
 
-Como anadir una nueva RSE en CRIC: (https://escape-cric.cern.ch/)
-Paso 1: Crear un nuevo Site.
-Site Name == RSE Name
-VO Name == ESCAPE
-State == ACTIVE
-List Resources - Sites chequeas que todo ok
+This documentation is based on [CRIC](https://escape-cric.cern.ch/) method.
 
-Paso 2: Crear una Storage Unit
-Storage Unit Name == RSE Name
-ExperimentSite == El que acabas de crear
-Object State == ACTIVE
+### Step 1: ESCAPE - Create a new Site
+* Site Name == RSE Name
+* VO Name == `ESCAPE`
+* State == `ACTIVE`
 
-Paso 3: Crear una neuva RSE
-RSE Name == RSE Name
-Storage Unit == La que acabas de crear
-Storage resource == res (res) CREO XD!
-Deterministic == Concepto de Rucio, depende de la RSE, normalmente son True
-Volatile == False
-Verify Checksum == IMPORTANTE!!!!! DEPENDE DE SI ES S3 O NO. --> Si no es S3 == True / Si es S3 == False
-Impl == IMPORTANTE!! DEPENDE DE SI ES S3 O NO. --> Si no es S3 == rucio.rse.protocols.gfal.Default / Si es S3 == rucio.rse.protocols.gfal.NoRename
-Object State == ACTIVE
+After this, go to List Resources - Sites and check that everything looks as you expect.
 
-Una vez hecho esto, haces rucio list-rses y la ves
-Por que la ves? Gracias al cric-rucio-syn cron QUE SE EJECUTA EN FUNCION DEL SCHEDULER (*15 m)(https://github.com/ESCAPE-WP2/Utilities-and-Operations-Scripts/blob/master/cric-rucio-sync/sync_cric_rucio.py)
-Le das 1 minuto de cortes'ia pq se tiene que inyectar en la DB.
+### Step 2: ESCAPE - Create a new Storage Unit
+* Storage Unit Name == RSE Name
+* ExperimentSite == The one you have just created
+* Object State == `ACTIVE`
 
-Que falta para que la RSE funcione completamente?
-POS EL PROTOCOLO SINO COMO CARAJOS VAMOS A HABLAR CON EL SE
+After this, go to List Resources - Storage Units and check that everything looks as you expect.
 
-Paso 1: Crear el protocolo- Create new protocol button
-Service == res
-Name == NombreRSE-protocol
-Favlour == protocolo (Si es s3, ==s3s)
-Impl == lo mismo de arriba
-Endpoint == pos el endpoint
-Basepath == / + Si es s3 == nombre del bucket  , Si no es s3 == /path
-Object State == Active (!! cuidao)
+### Step 3: ESCAPE - Create a new RSE
+* RSE Name == `RSE Name`
+* Storage Unit == The one you have just created
+* Storage resource == `res (res)`
+* Deterministic == (*) Rucio concept!! `True | False`
+* Volatile == `False`
+* Verify Checksum == IMPORTANT FOR S3 RSE. S3==`False` ; S3!==`True`
+* Impl == IMPORTANT FOR S3 RSE. S3==`rucio.rse.protocols.gfal.NoRename` ; S3!==`rucio.rse.protocols.gfal.Default`
+* Object State == ACTIVE
+
+After this, go to List Resources - RSEs and check that everything looks as you expect.
+
+Now you can go to the Rucio CLI and run `list-rses` and you should be able to see the new RSE. Why? Thanks to the cric-rucio-sync cron that is pulling the data from CRIC and injecting it to the Rucio DB. Why you can't see the new RSE after running the command? Maybe because you need to wait, remember that the cron has an specific schedule; runs every 15m (*15).
+
+You need to speak with the storage element, so what's missing now? The protocol.
+
+### Step 1: CREATE PROTOCOL
+Go to the RSE and click on the `Create new protocol` button
+* Service == res
+* Name == NameRSE-protocol
+* Favlour == protocol. S3==s3s
+* Impl == Same than above
+* Endpoint == Endpoint provided by the storage element admin
+* Basepath == S3==`/bucketName` ; S3!==`/path`
+* Object State == Active
 
 Tip, albaconsejito del dia: Core > Storage Protocols pa verlos todos, chequead que tienen y pillad ejemplos basados en la misma tecnologia
 
